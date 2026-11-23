@@ -4,8 +4,8 @@ const path = require('path');
 const PROMPTS_DIR = path.join(__dirname, '..', '..', 'prompts');
 
 const PROMPT_FILES = {
-  job: 'job-prompt.v6.md',
-  company: 'company-prompt.v4.md',
+  job: 'job-prompt.v7.md',
+  company: 'company-prompt.v5.md',
 };
 
 /**
