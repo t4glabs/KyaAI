@@ -188,7 +188,15 @@ async function reviseType(type) {
     log(`[${type}] previous ${fmtScore(baseline.score)}`);
     const worseFields = score.fieldEditPct > baseline.score.fieldEditPct + ROLLBACK_MARGIN.fieldEditPct;
     const worseDescriptions = score.descriptionEditPct > baseline.score.descriptionEditPct + ROLLBACK_MARGIN.descriptionEditPct;
-    if (worseFields || worseDescriptions) {
+    // A field added by hand (e.g. applyInstructions in job v9) would vanish
+    // on rollback, and its early edits make the score look worse — so a
+    // version that outputs fields its predecessor didn't is never rolled
+    // back automatically.
+    const baselineKeys = new Set(requiredKeys(type, baseline.fileName.replace(/\.md$/, '')));
+    const newKeys = requiredKeys(type, currentVersion).filter((k) => !baselineKeys.has(k));
+    if ((worseFields || worseDescriptions) && newKeys.length) {
+      log(`[${type}] scores worse than ${baseline.fileName}, but NOT rolling back: it would drop ${newKeys.join(', ')}. A person should look at this.`);
+    } else if (worseFields || worseDescriptions) {
       const reason = `${currentVersion} needs more editing than ${baseline.fileName} (${worseFields ? 'fields' : 'descriptions'})`;
       log(`[${type}] ROLLBACK: ${reason}`);
       if (CHECK_ONLY || DRY_RUN) return { type, action: 'would-roll-back', reason };

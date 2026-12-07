@@ -28,8 +28,12 @@ function slugify(name) {
   return String(name).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 }
 
+// Private fields: the real API stores them on write but never returns them.
+const PRIVATE_FIELDS = ['applyInstructions'];
+
 function wrap(record) {
   const { id, ...attributes } = record;
+  for (const field of PRIVATE_FIELDS) delete attributes[field];
   return { id, attributes };
 }
 
@@ -178,6 +182,7 @@ app.get('/jobs/:id', (req, res) => {
     categories: { data: jobCategories.map(wrap) },
   };
   delete attributes.id;
+  for (const field of PRIVATE_FIELDS) delete attributes[field];
   res.json({ data: { id: record.id, attributes } });
 });
 

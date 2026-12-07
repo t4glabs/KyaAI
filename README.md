@@ -113,6 +113,12 @@ npm run poll
 - **Categories** are auto-created on push if they don't exist yet (name +
   slug only, same convention as the existing `create-missing-categories.js`
   script) — these are low-stakes shared taxonomy, unlike companies.
+- **Apply instructions** (`applyInstructions`, job prompt v9+) are the extra
+  steps a posting asks for beyond a CV: cover letter, subject line, form and so
+  on. The field is private in Strapi and shown only to approved applicants. It
+  is pushed with the job, but the API never returns it, so check it in the
+  Strapi admin. For the same reason, the published snapshot records the value
+  that was pushed, so Insights counts only edits made in the review box.
 - **Company push** looks up by slug: if it exists, it's updated in place; if
   not, it's created. Either way it lands as a Draft.
 - Nothing is ever auto-published. `publishedAt` is left unset on every

@@ -483,6 +483,9 @@ async function createJobDraft(metadata, description) {
     closingDate: toIsoDateOrUndefined(metadata.closingDate),
     applicationUrl: metadata.applicationUrl,
     applicationEmail: metadata.applicationEmail,
+    // Private on aikyamjobs: stored by this write, but never returned by the
+    // API, so it can only be checked in the Strapi admin (see poller.js).
+    applyInstructions: metadata.applyInstructions,
     applyMode,
     requirementChecklist: checklist,
     skills: metadata.skills,

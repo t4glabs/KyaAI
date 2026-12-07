@@ -1,6 +1,23 @@
 const { listPushedRuns, markPublished } = require('./db');
 const { getEntrySnapshot } = require('./strapi');
 
+// Private Strapi fields: written on push but never returned by the API, so
+// a published snapshot can't contain them. The value the operator pushed
+// stands in for the published one — otherwise every such field would read
+// as "edited" in Insights and in the prompt-revision analysis. Edits made
+// later in the Strapi admin can't be seen.
+const PRIVATE_FIELDS = { job: ['applyInstructions'], company: [] };
+
+function withPushedPrivateFields(run, metadata) {
+  const pushedMeta = run.pushed_metadata ? JSON.parse(run.pushed_metadata) : {};
+  for (const field of PRIVATE_FIELDS[run.strapi_content_type] || []) {
+    // Only runs pushed by a prompt that outputs the field — older runs keep
+    // the key absent on both sides of the comparison.
+    if (field in pushedMeta) metadata[field] = pushedMeta[field] || null;
+  }
+  return metadata;
+}
+
 /**
  * Checks every run that's ever been pushed to Strapi. If it's currently
  * live (publishedAt is set), captures the current field values as the
@@ -30,7 +47,7 @@ async function pollPublishedEntries() {
     try {
       const snapshot = await getEntrySnapshot(run.strapi_content_type, run.strapi_document_id);
       if (snapshot.publishedAt) {
-        markPublished(run.id, { metadata: snapshot.metadata, description: snapshot.description });
+        markPublished(run.id, { metadata: withPushedPrivateFields(run, snapshot.metadata), description: snapshot.description });
         updated += 1;
       }
     } catch (err) {

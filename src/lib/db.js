@@ -240,7 +240,7 @@ function listRuns(limit = 50) {
  */
 function listPushedRuns() {
   return db.prepare(`
-    SELECT id, strapi_entry_id, strapi_document_id, strapi_content_type
+    SELECT id, strapi_entry_id, strapi_document_id, strapi_content_type, pushed_metadata
     FROM runs
     WHERE strapi_entry_id IS NOT NULL
   `).all();

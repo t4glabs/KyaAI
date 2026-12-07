@@ -31,6 +31,7 @@ const FIELD_LABELS = {
   closingDate: 'Closing Date',
   applicationUrl: 'Application URL',
   applicationEmail: 'Application Email',
+  applyInstructions: 'Apply Instructions (private, shown only to approved applicants)',
   applyMode: 'Apply Mode',
   categories: 'Categories (Job Category)',
   impactArea: 'Impact Area (Area of Work)',
@@ -86,7 +87,7 @@ function renderField(key, value, reviewFlags) {
   }
 
   const input = document.createElement('textarea');
-  input.rows = value && value.length > 80 ? 3 : 1;
+  input.rows = key === 'applyInstructions' || (value && value.length > 80) ? 3 : 1;
   input.value = fieldValueToText(value);
   input.dataset.key = key;
 
