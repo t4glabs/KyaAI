@@ -254,9 +254,21 @@ function git(...gitArgs) {
 /** Refuse to run if the files this script edits have uncommitted changes —
  * otherwise someone's in-progress manual edit would get swept into an
  * automatic commit. */
-function preflight() {
+async function preflight() {
   if (CHECK_ONLY || DRY_RUN) return;
-  git('pull', '--ff-only');
+  // launchd often fires this right after the Mac wakes, before the network
+  // is back ("Could not resolve host: github.com" lost the 30 Nov run), so
+  // give the network up to ~10 minutes before giving up for the week.
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      git('pull', '--ff-only');
+      break;
+    } catch (err) {
+      if (attempt >= 10) throw err;
+      log(`git pull failed (attempt ${attempt}/10, retrying in 60s): ${err.message.split('\n')[0]}`);
+      await new Promise((resolve) => setTimeout(resolve, 60_000));
+    }
+  }
   const dirty = git('status', '--porcelain', '--', 'prompts', 'src/lib/promptLoader.js');
   if (dirty) throw new Error(`prompts/ or promptLoader.js has uncommitted changes, not touching them:\n${dirty}`);
 }
@@ -309,7 +321,7 @@ async function main() {
   acquireLock();
   try {
     log(`auto-revise starting${CHECK_ONLY ? ' (check only)' : ''}${DRY_RUN ? ' (dry run)' : ''}${FORCE ? ' (forced)' : ''}`);
-    preflight();
+    await preflight();
 
     const results = [];
     // One type at a time — never two Claude jobs in parallel.
