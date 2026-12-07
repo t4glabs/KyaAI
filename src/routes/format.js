@@ -1,6 +1,6 @@
 const express = require('express');
 const { loadSystemPrompt, PROMPT_FILES } = require('../lib/promptLoader');
-const { formatWithClaude } = require('../lib/claude');
+const { composeDraft } = require('../lib/draftContext');
 const { resolveSourceText } = require('../lib/fetchSource');
 const { checkCategories, checkCompany, findSimilarCompanies } = require('../lib/strapi');
 const { insertRun, getRun, listRuns } = require('../lib/db');
@@ -20,7 +20,7 @@ router.post('/format', async (req, res) => {
   try {
     const sourceText = await resolveSourceText(input);
     const systemPrompt = loadSystemPrompt(type);
-    const { metadata, description } = await formatWithClaude(systemPrompt, sourceText);
+    const { metadata, description } = await composeDraft(type, systemPrompt, sourceText);
 
     // Read-only lookups against Strapi — informational only, nothing is created here.
     let categoryChecks = [];

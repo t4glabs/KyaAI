@@ -6,7 +6,7 @@ const { db } = require('./lib/db');
 const { computeVersionScore } = require('./lib/insights');
 const { generateProposal } = require('./lib/promptRevision');
 const { loadSystemPromptFile, PROMPTS_DIR } = require('./lib/promptLoader');
-const { formatWithClaude } = require('./lib/claude');
+const { composeDraft } = require('./lib/draftContext');
 
 /**
  * Unattended version of the suggest-revision → review → approve loop, run
@@ -156,7 +156,7 @@ async function smokeTest(type, proposalFileName, currentVersion) {
   const errors = [];
   for (const sample of samples) {
     try {
-      const { metadata, description } = await formatWithClaude(systemPrompt, sample.source_text);
+      const { metadata, description } = await composeDraft(type, systemPrompt, sample.source_text);
       const missing = keys.filter((k) => !(k in metadata));
       if (missing.length) errors.push(`run ${sample.id}: draft is missing ${missing.join(', ')}`);
       if (!description || description.length < 200) errors.push(`run ${sample.id}: description is empty or very short`);

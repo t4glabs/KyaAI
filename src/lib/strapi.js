@@ -338,6 +338,15 @@ async function findSimilarCompanies(name, { limit = 5, minScore = 0.3 } = {}) {
     .slice(0, limit);
 }
 
+/** Every company name in Strapi (drafts included), for draftContext.js. */
+async function listCompanyNames() {
+  const params = new URLSearchParams();
+  params.set('fields[0]', 'name');
+  params.set('status', 'draft');
+  const names = await fetchAllPages('companies', params, (entry) => entry.name);
+  return [...new Set(names.filter(Boolean).map((n) => n.trim()))].sort((a, b) => a.localeCompare(b));
+}
+
 /**
  * Looks up a category by name; creates it (name + slug only, no description —
  * matches the existing create-missing-categories.js convention) if missing.
@@ -629,6 +638,7 @@ async function getEntrySnapshot(contentType, documentId) {
 }
 
 module.exports = {
+  listCompanyNames,
   strapiGet,
   checkCategories,
   checkCompany,

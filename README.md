@@ -103,6 +103,24 @@ publishing something instead of waiting up to 30 minutes):
 npm run poll
 ```
 
+## What else goes into a draft (`src/lib/draftContext.js`)
+
+Besides the prompt file, every Compose (and every auto-revise smoke test)
+adds live context:
+
+- **The list of existing company names in Strapi.** It is refreshed every 30
+  minutes, and a Strapi outage falls back to the last list. Claude uses the
+  exact existing name, so jobs can be pushed and company pushes update the
+  right profile instead of creating a duplicate.
+- **Web lookups for job drafts only.** Claude may use WebFetch and WebSearch
+  only to find a missing application link or email, a closing date, or which
+  organisation posted it. It must say in `reviewNotes` where each value came
+  from. Pages built with JavaScript (Keka, BambooHR, Workday) can't be read
+  this way, so many missing links still need a person.
+
+Every Claude call runs with no other tools: no file or shell access, since
+the input is untrusted text and `.env` sits in the same folder.
+
 ## How a push actually works
 
 - **Job push** requires the company to already exist in Strapi. A job

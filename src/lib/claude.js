@@ -11,9 +11,15 @@ const DEFAULT_EFFORT = process.env.CLAUDE_EFFORT || 'medium';
  * Runs `claude -p` non-interactively with the given prompt piped in via stdin,
  * and returns the raw stdout text. Uses the subscription CLI, not the metered API.
  */
-function runClaude(fullPrompt, timeoutMs = TIMEOUT_MS, { effort = DEFAULT_EFFORT } = {}) {
+function runClaude(fullPrompt, timeoutMs = TIMEOUT_MS, { effort = DEFAULT_EFFORT, tools = [] } = {}) {
   return new Promise((resolve, reject) => {
     const args = ['-p', '--output-format', 'text', '--model', CLAUDE_MODEL, '--effort', effort];
+    // Only the tools a call explicitly asks for exist at all: the process
+    // runs in this repo (next to .env), and a draft's input is untrusted text
+    // from the web, so no call gets file or shell access. Listed tools are
+    // also pre-approved, since -p can't ask.
+    args.push('--tools', tools.join(','));
+    if (tools.length) args.push('--allowedTools', tools.join(','));
     const child = spawn(CLAUDE_BIN, args, {
       stdio: ['pipe', 'pipe', 'pipe'],
     });
@@ -102,11 +108,14 @@ function extractJsonFence(text) {
 
 /**
  * Runs the full format pipeline: system prompt + source text -> parsed
- * { metadata, description } object.
+ * { metadata, description } object. `context` is extra live guidance placed
+ * after the system prompt (see draftContext.js); `tools` is passed through
+ * to runClaude.
  */
-async function formatWithClaude(systemPrompt, sourceText) {
-  const fullPrompt = `${systemPrompt}\n\n---\n\nHere is the source content to format:\n\n${sourceText}`;
-  const rawOutput = await runClaude(fullPrompt);
+async function formatWithClaude(systemPrompt, sourceText, { context = '', tools = [] } = {}) {
+  const contextPart = context ? `\n\n${context}` : '';
+  const fullPrompt = `${systemPrompt}${contextPart}\n\n---\n\nHere is the source content to format:\n\n${sourceText}`;
+  const rawOutput = await runClaude(fullPrompt, TIMEOUT_MS, { tools });
   return { ...extractFences(rawOutput), rawOutput };
 }
 
